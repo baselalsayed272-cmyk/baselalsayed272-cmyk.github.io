@@ -72,6 +72,7 @@ details{border-top:1px solid var(--line);padding:6px 0}summary{cursor:pointer;co
 @media(prefers-reduced-motion:reduce){.slide{transform:none;transition:opacity .4s}}
 .setup>div{text-align:right;width:min(460px,100%);max-height:92vh;overflow:auto}.setup ol{padding-inline-start:20px}.setup input{width:100%}.setup p{font-size:13px;color:var(--mut)}.modal p{white-space:pre-line;word-break:break-word}
 .linkbox .pair>button:first-child,.linkbox .go{white-space:nowrap;font-size:13.5px;line-height:1.7}.linkbox .pair>button:first-child{flex:1.4}
+.send .bar .go{border:1px solid var(--olive);color:var(--olive);border-radius:2px;padding:6px 16px;text-decoration:none;font-weight:500}.send .url{font-size:13px;color:var(--mut);text-align:right;word-break:break-all}.send p{color:var(--mut)}
 </style></head><body><header id="top"></header><main id="root"></main><script>window.SITE=1</script><script id="libs">/*!
 
 JSZip v3.10.1 - A JavaScript class for generating and reading zip files
@@ -2550,11 +2551,18 @@ async function readPlan(){const p=P;if(!AI){tell("قراءة الفرش من ا�
  }catch(e){busy="";render();tell("ما زبطت قراءة المسقط: "+(e.message||""))}
  finally{busy=""}}
 // ===== الصفحات =====
-const clientLink=()=>S.url.trim()||(/^https?:/.test(location.protocol)?location.href.split("#")[0].split("?")[0].replace(/studio(\.html)?$/,""):"");
-function setPreview(v){EDIT=!v;document.querySelector(".pvbar")?.remove();if(v){document.body.append(h("div",{className:"pvbar"},h("span",{textContent:"هيك بيشوف العميل صفحتك"}),btn("← رجوع للتعديل",()=>{setPreview(false)})));go("")}render();scrollTo(0,0)}
-function linkBox(){const link=clientLink();return h("div",{className:"linkbox"},
- h("div",{className:"pair"},btn("👁 كيف بيشوف العميل",()=>setPreview(true)),link?h("a",{className:"go",href:link,target:"_blank",rel:"noopener",textContent:"رابط العميل ↗"}):h("span",{className:"go off",textContent:"رابط العميل"})),
- link?h("div",{className:"pair"},h("small",{textContent:link,dir:"ltr"}),btn("نسخ",async e=>{const b=e.target;try{await navigator.clipboard.writeText(link);b.textContent="انتسخ ✓"}catch(x){tell(link)}}),btn("QR",()=>showQR(link,"رمز الموقع"))):h("small",{textContent:"الرابط بيطلع هون بعد أول نشر"}),
+// رابط الصفحة الرئيسية للعميل: دايماً جذر الموقع، بدون صفحة مشروع أو صفحة التعديل
+const clientLink=()=>{const u=S.url.trim().split("#")[0].split("?")[0].replace(/(studio|index)(\.html)?$/,"");return u||(/^https?:/.test(location.protocol)?new URL("./",location.href).href:"")};
+const copyBtn=link=>btn("نسخ",async e=>{const b=e.target;try{await navigator.clipboard.writeText(link);b.textContent="انتسخ ✓"}catch(x){tell(link)}});
+function sendBox(){const home=clientLink(),link=home&&P.show?home+(/\/$|\.html$/.test(home)?"":"/")+"#p="+P.id:"";
+ const note=!P.show?"هالمشروع مسودة والعميل ما بيشوفه. فعّل «منشور للزباين» وبعدين انشر.":!home?"الرابط والـ QR بيطلعوا هون بعد أول «نشر التحديثات».":S.changed?"عندك تعديلات ما انتشرت. اكبس «نشر التحديثات» قبل ما تبعت الرابط.":"";
+ return h("section",{className:"send"},h("h2",{textContent:"إرسال للعميل"}),
+  h("div",{className:"bar"},btn("👁 كيف بيشوفها العميل",()=>setPreview(true,true)),link?h("a",{className:"go",href:link,target:"_blank",rel:"noopener",textContent:"رابط صفحة المشروع ↗"}):"",link?copyBtn(link):"",link?btn("QR",()=>showQR(link,P.name),true):""),
+  link?h("p",{className:"url",dir:"ltr",textContent:link}):"",note?h("p",{textContent:note}):"")}
+function setPreview(v,stay){EDIT=!v;document.querySelector(".pvbar")?.remove();if(v){document.body.append(h("div",{className:"pvbar"},h("span",{textContent:"هيك بيشوف العميل صفحتك"}),btn("← رجوع للتعديل",()=>{setPreview(false,stay)})));if(!stay)go("")}render();scrollTo(0,0)}
+function linkBox(){const link=clientLink();return h("div",{className:"linkbox"},h("b",{textContent:"الصفحة الرئيسية للعميل"}),
+ h("div",{className:"pair"},btn("👁 كيف بيشوف العميل",()=>setPreview(true)),link?h("a",{className:"go",href:link,target:"_blank",rel:"noopener",textContent:"رابط الرئيسية ↗"}):h("span",{className:"go off",textContent:"رابط الرئيسية"})),
+ link?h("div",{className:"pair"},h("small",{textContent:link,dir:"ltr"}),copyBtn(link),btn("QR",()=>showQR(link,"رمز الموقع"))):h("small",{textContent:"الرابط بيطلع هون بعد أول نشر"}),
  h("button",{type:"button",id:"pubbtn",className:"on",textContent:"🚀 نشر التحديثات",onclick:publish,disabled:!!publishing}),
  h("small",{id:"pubnote",textContent:publishing||(S.pub?(S.changed?"عندك تعديلات ما انتشرت بعد":"الموقع المنشور محدّث ✓"):"")}))}
 function header(){const who=h("button",{type:"button",className:"who",onclick:()=>go("")},h("b",{textContent:S.name}),h("small",{textContent:S.title}));
@@ -2596,7 +2604,7 @@ function project(){const R=P.rooms[room]||P.rooms[0];room=P.rooms.indexOf(R);sho
    h("textarea",{value:P.desc,rows:3,placeholder:"وصف المشروع",onchange:e=>{P.desc=e.target.value;save()}}),
    group("المسقط",btn(P.plan?"تبديل المسقط":"+ رفع المسقط",()=>pick("image/*",false,async([f])=>{P.plan=await shrink(f,1800,.92);save();render();if(AI)readPlan()})),btn("− حذف المسقط",()=>del("حذف المسقط؟",()=>{P.plan="";P.rooms.forEach(r=>r.zone=null)}),false,!P.plan)),
    group("الفراغ",field(R.name,v=>R.name=v,"اسم الفراغ"),btn("+ فراغ",()=>{room=P.rooms.push({name:"فراغ "+(P.rooms.length+1),zone:null,items:[],photos:[],pano:null})-1;shot=0;resetView();save();render()}),btn("− حذف الفراغ",()=>del("حذف الفراغ بكل صوره؟",()=>{P.rooms.splice(room,1);room=0}),false,P.rooms.length<2),btn("ارسم مكانه عالمسقط",()=>{drawing=drawing!==true;render()},drawing===true,!P.plan),btn("− امسح التحديد",()=>{R.zone=null;save();render()},false,!R.zone)),
-   group("عناصر المسقط",btn("+ عنصر",()=>{const it={name:"عنصر جديد",zone:null,photo:R.photos[shot]?.id||""};R.items.push(it);drawing=it;save();render();note("اسحب على المسقط لترسم مستطيل العنصر")},false,!P.plan),btn("✦ تعرّف على الفرش",readPlan,false,!P.plan||!!busy),busy?h("span",{className:"busy",textContent:busy}):""),
+   group("عناصر المسقط",btn("+ عنصر",()=>{const it={name:"عنصر جديد",zone:null,photo:R.photos[shot]?.id||""};R.items.push(it);drawing=it;save();render();note("اسحب على المسقط لترسم مستطيل العنصر")},false,!P.plan),btn("✦ تعرّف على الفرش",readPlan,false,!P.plan||!!busy),...(P.plan?["مرحاض","مغسلة","دوش","بانيو","سرير","خزانة","كنباية","طاولة","مجلى","غاز","براد"].map(n=>btn("+ "+n,()=>{const it={name:n,zone:null,photo:R.photos[shot]?.id||""};R.items.push(it);drawing=it;save();render();note("اسحب على المسقط لترسم مستطيل "+n);$(".plan")?.scrollIntoView({behavior:"smooth",block:"center"})})):[]),busy?h("span",{className:"busy",textContent:busy}):""),
    ...R.items.map(it=>{const n=R.photos.findIndex(p=>p.id==it.photo);return h("div",{className:"bar itemrow"},field(it.name,v=>it.name=v,"اسم العنصر"),h("span",{textContent:n<0?"بدون صورة":"صورة "+(n+1)}),btn("اربط بالصورة المعروضة",()=>{it.photo=R.photos[shot].id;save();render()},false,mode!="photo"||!R.photos[shot]),btn(it.zone?"ارسمه من جديد":"ارسمه عالمسقط",()=>{drawing=drawing===it?false:it;render()},drawing===it,!P.plan),btn("− حذف العنصر",()=>del("حذف العنصر؟",()=>R.items.splice(R.items.indexOf(it),1))))}),
    group("الصور",btn("+ صور",()=>pick("image/*",true,async fs=>{for(const f of fs)R.photos.push({id:uid(),src:await shrink(f,2000,.85),dots:[]});mode="photo";save();render()})),btn("− حذف هالصورة",()=>del("حذف الصورة المعروضة؟",()=>R.photos.splice(shot,1)),false,mode!="photo"||!R.photos.length),
     btn(R.pano?"تبديل صورة 360":"+ صورة 360",()=>pick("image/*",false,async([f])=>{R.pano={src:await shrink(f,4096,.88),dots:[]};mode="360";resetView();save();render()})),btn("− حذف 360",()=>del("حذف صورة 360؟",()=>{R.pano=null;mode="photo"}),false,!R.pano)),
@@ -2626,6 +2634,7 @@ function project(){const R=P.rooms[room]||P.rooms[0];room=P.rooms.indexOf(R);sho
    EDIT?h("figcaption",{},field(m.name,v=>{const o=m.name;m.name=v;delete m.auto;P.rooms.forEach(r=>[...r.photos,r.pano].forEach(t=>t?.dots.forEach(d=>{if(d.name==o)d.name=v})));learn(m);render()},"اسم الخامة"),h("div",{className:"bar"},btn("📍 حطها عالصورة",()=>{stamp=m.name;render();$(".stage").scrollIntoView({behavior:"smooth",block:"center"})},stamp==m.name),btn("تبديل الصورة",()=>pick("image/*",false,async([f])=>{m.img=await shrink(f,600,.85);save();render()})),btn("− حذف",async()=>{if(await ask("حذف الخامة؟")){P.mats.splice(P.mats.indexOf(m),1);save();render()}}))):h("figcaption",{textContent:m.name})))));
   if(EDIT)root.append(h("div",{className:"bar"},btn("+ خامة",()=>pick("image/*",true,async fs=>{for(const f of fs)P.mats.push({name:f.name.replace(/\.[^.]+$/,""),img:await shrink(f,600,.85)});save();render()}))))}}
 function render(){header();root.replaceChildren();P?project():cat?category():home();if(P)root.append(h("div",{className:"bar more"},btn("شوف باقي أعمالنا",()=>go(""),true)));
+ if(P&&EDIT)root.querySelector(".more").before(sendBox());
  root.querySelectorAll("input[list=matnames]").forEach(i=>i.setAttribute("list","matnames"))}
 // ===== النشر على GitHub Pages =====
 const getTok=()=>{try{return localStorage.getItem("ght")||""}catch(e){return""}};
