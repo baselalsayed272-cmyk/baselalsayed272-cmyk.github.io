@@ -2552,7 +2552,7 @@ async function readPlan(){const p=P;if(!AI){tell("قراءة الفرش من ا�
  finally{busy=""}}
 // ===== الصفحات =====
 // رابط الصفحة الرئيسية للعميل: دايماً جذر الموقع، بدون صفحة مشروع أو صفحة التعديل
-const clientLink=()=>{const u=S.url.trim().split("#")[0].split("?")[0].replace(/(studio|index)(\.html)?$/,"");return u||(/^https?:/.test(location.protocol)?new URL("./",location.href).href:"")};
+const clientLink=()=>{const u=(/^https?:\/\//i.test(S.url.trim())?S.url.trim():"").split("#")[0].split("?")[0].replace(/(studio|index)(\.html)?$/,"");return u||(/^https?:/.test(location.protocol)?new URL("./",location.href).href:"")};
 const copyBtn=link=>btn("نسخ",async e=>{const b=e.target;try{await navigator.clipboard.writeText(link);b.textContent="انتسخ ✓"}catch(x){tell(link)}});
 function sendBox(){const home=clientLink(),link=home&&P.show?home+(/\/$|\.html$/.test(home)?"":"/")+"#p="+P.id:"";
  const note=!P.show?"هالمشروع مسودة والعميل ما بيشوفه. فعّل «منشور للزباين» وبعدين انشر.":!home?"الرابط والـ QR بيطلعوا هون بعد أول «نشر التحديثات».":S.changed?"عندك تعديلات ما انتشرت. اكبس «نشر التحديثات» قبل ما تبعت الرابط.":"";
@@ -2562,7 +2562,7 @@ function sendBox(){const home=clientLink(),link=home&&P.show?home+(/\/$|\.html$/
 function setPreview(v,stay){EDIT=!v;document.querySelector(".pvbar")?.remove();if(v){document.body.append(h("div",{className:"pvbar"},h("span",{textContent:"هيك بيشوف العميل صفحتك"}),btn("← رجوع للتعديل",()=>{setPreview(false,stay)})));if(!stay)go("")}render();scrollTo(0,0)}
 function linkBox(){const link=clientLink();return h("div",{className:"linkbox"},h("b",{textContent:"الصفحة الرئيسية للعميل"}),
  h("div",{className:"pair"},btn("👁 كيف بيشوف العميل",()=>setPreview(true)),link?h("a",{className:"go",href:link,target:"_blank",rel:"noopener",textContent:"رابط الرئيسية ↗"}):h("span",{className:"go off",textContent:"رابط الرئيسية"})),
- link?h("div",{className:"pair"},h("small",{textContent:link,dir:"ltr"}),copyBtn(link),btn("QR",()=>showQR(link,"رمز الموقع"))):h("small",{textContent:"الرابط بيطلع هون بعد أول نشر"}),
+ link?h("div",{className:"pair"},h("small",{textContent:link,dir:"ltr"}),copyBtn(link),btn("QR",()=>showQR(link,"رمز الموقع"))):h("small",{textContent:"ما في رابط لسا: اكبس «نشر التحديثات» أول مرة"}),
  h("button",{type:"button",id:"pubbtn",className:"on",textContent:"🚀 نشر التحديثات",onclick:publish,disabled:!!publishing}),
  h("small",{id:"pubnote",textContent:publishing||(S.pub?(S.changed?"عندك تعديلات ما انتشرت بعد":"الموقع المنشور محدّث ✓"):"")}))}
 function header(){const who=h("button",{type:"button",className:"who",onclick:()=>go("")},h("b",{textContent:S.name}),h("small",{textContent:S.title}));
@@ -2583,7 +2583,7 @@ function home(){const all=visible(),recent=[...all].sort((a,b)=>b.created-a.crea
   h("div",{className:"veil"}),h("div",{className:"words"},h("p",{textContent:"تصميم داخلي · تصميم خارجي · تخطيط"}),h("h1",{textContent:"فراغات بتنشاف قبل ما تنبنى"}),
    h("div",{className:"bar"},...Object.entries(CATS).map(([k,t])=>btn(t,()=>document.getElementById("sec-"+k).scrollIntoView({behavior:"smooth"})))))));
  if(EDIT)root.append(h("div",{className:"tools wide"},h("div",{className:"bar"},btn("إعداد النشر",setupPublish),btn("تنزيل ملفات الموقع",()=>exportSite()),btn("نسخة احتياطية",()=>exportSite(true)),btn("استرجاع نسخة",importSite),h("span",{id:"note"})),
-  h("details",{},h("summary",{textContent:"اسمك وصور الواجهة"}),h("div",{className:"bar"},field(S.name,v=>S.name=v,"الاسم"),field(S.title,v=>S.title=v,"المسمى"),field(S.url,v=>S.url=v,"رابط مخصص (اختياري)")),
+  h("details",{},h("summary",{textContent:"اسمك وصور الواجهة"}),h("div",{className:"bar"},field(S.name,v=>S.name=v,"الاسم"),field(S.title,v=>S.title=v,"المسمى")),
    h("div",{className:"thumbs"},...S.hero.map((src,i)=>h("div",{className:"heroth"},h("img",{src,alt:""}),btn("− حذف",()=>{S.hero.splice(i,1);save();render()}))),btn("+ صور",()=>pick("image/*",true,async fs=>{for(const f of fs)S.hero.push(await shrink(f,1920,.72));save();render()})))),
   keyBox()));
  if(recent.length)root.append(h("h2",{textContent:"آخر أعمالنا"}),h("div",{className:"cards three"},...recent.map(card)));
@@ -2663,7 +2663,7 @@ async function publish(){if(publishing)return;if(!getTok()){setupPublish();retur
   if(R.list){const txt=fromB64((await gh(R.path+"/git/blobs/"+R.list.sha)).content),remote=JSON.parse(txt.slice(txt.indexOf("=")+1)).pub;
    if(remote&&remote!==S.pub&&!await ask("الموقع المنشور فيه تعديلات من جهاز أو متصفح تاني. إذا كملت بتنمحي وبيحل محلها يلي عندك هون. تكمل؟"))return}
   const url="https://"+(R.name.toLowerCase()==site?site+"/":site+"/"+R.name+"/"),before={repo:S.repo,url:S.url,pub:S.pub};
-  S.repo=R.name;if(!S.url||/github\.io/.test(S.url))S.url=url;S.pub=Date.now();S.changed=false;
+  S.repo=R.name;S.url=url;S.pub=Date.now();S.changed=false;
   try{step("عم جهّز الملفات...");const files=await buildFiles(false);files[".nojekyll"]="";
    const have=Object.fromEntries(R.tree.map(f=>[f.path,f.sha])),entries=[];let i=0;
    for(const[path,text]of Object.entries(files)){step("عم ارفع "+(++i)+" من "+Object.keys(files).length+"...");let sha=await blobSha(text);
